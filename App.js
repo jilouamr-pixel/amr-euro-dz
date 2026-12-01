@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { View, Text, TextInput, StyleSheet, ScrollView } from "react-native";
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export default function App() {
@@ -7,21 +7,19 @@ export default function App() {
   const [euro, setEuro] = useState("");
   const [dzd, setDzd] = useState("");
 
-  // Charger le taux sauvegardé au démarrage
   useEffect(() => {
     AsyncStorage.getItem("taux").then((value) => {
       if (value) setTaux(parseFloat(value));
     });
   }, []);
 
-  // Sauvegarder le taux quand il change
   useEffect(() => {
     AsyncStorage.setItem("taux", taux.toString());
   }, [taux]);
 
   const onEuroChange = (value) => {
     setEuro(value);
-    if (value === "") {
+    if (value === "" || taux === 0) {
       setDzd("");
       return;
     }
@@ -31,12 +29,18 @@ export default function App() {
 
   const onDzdChange = (value) => {
     setDzd(value);
-    if (value === "") {
+    if (value === "" || taux === 0) {
       setEuro("");
       return;
     }
     const result = parseFloat(value) / taux;
     setEuro(result.toFixed(2));
+  };
+
+  const inverser = () => {
+    const temp = euro;
+    setEuro(dzd);
+    setDzd(temp);
   };
 
   return (
@@ -57,30 +61,34 @@ export default function App() {
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.label}>€ → DA</Text>
+        <Text style={styles.label}>Montant en €</Text>
         <TextInput
           style={styles.input}
           keyboardType="numeric"
-          placeholder="Montant en €"
+          placeholder="0"
           value={euro}
           onChangeText={onEuroChange}
         />
-        <Text style={styles.result}>Résultat : {dzd || "0"} DA</Text>
       </View>
 
+      <TouchableOpacity style={styles.swapButton} onPress={inverser}>
+        <Text style={styles.swapText}>⇅ Inverser</Text>
+      </TouchableOpacity>
+
       <View style={styles.card}>
-        <Text style={styles.label}>DA → €</Text>
+        <Text style={styles.label}>Montant en DA</Text>
         <TextInput
           style={styles.input}
           keyboardType="numeric"
-          placeholder="Montant en DA"
+          placeholder="0"
           value={dzd}
           onChangeText={onDzdChange}
         />
-        <Text style={styles.result}>Résultat : {euro || "0"} €</Text>
       </View>
 
-      <Text style={styles.footer}>💡 Le taux est sauvegardé automatiquement.</Text>
+      <Text style={styles.footer}>
+        {taux === 0 ? "⚠️ Mets un taux supérieur à 0" : "💡 Taux sauvegardé automatiquement"}
+      </Text>
     </ScrollView>
   );
 }
@@ -109,7 +117,7 @@ const styles = StyleSheet.create({
     padding: 20,
     borderRadius: 16,
     width: "100%",
-    marginBottom: 20,
+    marginBottom: 10,
   },
   label: {
     color: "#c9d1d9",
@@ -128,18 +136,25 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#30363d",
     borderRadius: 10,
-    padding: 10,
-    marginBottom: 10,
+    padding: 12,
+    fontSize: 18,
   },
-  result: {
-    color: "#58a6ff",
+  swapButton: {
+    backgroundColor: "#238636",
+    paddingVertical: 12,
+    paddingHorizontal: 30,
+    borderRadius: 30,
+    marginVertical: 10,
+  },
+  swapText: {
+    color: "#fff",
     fontSize: 16,
-    marginTop: 5,
+    fontWeight: "bold",
   },
   footer: {
     color: "#8b949e",
     fontSize: 14,
-    marginTop: 10,
+    marginTop: 20,
     textAlign: "center",
   },
 });
