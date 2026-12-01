@@ -1,21 +1,42 @@
-import React, { useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
+import React, { useState, useEffect } from "react";
+import { View, Text, TextInput, StyleSheet, ScrollView } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export default function App() {
   const [taux, setTaux] = useState(265);
   const [euro, setEuro] = useState("");
   const [dzd, setDzd] = useState("");
 
-  const convertirEnDZD = () => {
-    if (euro === "") return;
-    const resultat = parseFloat(euro) * taux;
-    setDzd(resultat.toFixed(2));
+  // Charger le taux sauvegardé au démarrage
+  useEffect(() => {
+    AsyncStorage.getItem("taux").then((value) => {
+      if (value) setTaux(parseFloat(value));
+    });
+  }, []);
+
+  // Sauvegarder le taux quand il change
+  useEffect(() => {
+    AsyncStorage.setItem("taux", taux.toString());
+  }, [taux]);
+
+  const onEuroChange = (value) => {
+    setEuro(value);
+    if (value === "") {
+      setDzd("");
+      return;
+    }
+    const result = parseFloat(value) * taux;
+    setDzd(result.toFixed(2));
   };
 
-  const convertirEnEuro = () => {
-    if (dzd === "") return;
-    const resultat = parseFloat(dzd) / taux;
-    setEuro(resultat.toFixed(2));
+  const onDzdChange = (value) => {
+    setDzd(value);
+    if (value === "") {
+      setEuro("");
+      return;
+    }
+    const result = parseFloat(value) / taux;
+    setEuro(result.toFixed(2));
   };
 
   return (
@@ -42,12 +63,9 @@ export default function App() {
           keyboardType="numeric"
           placeholder="Montant en €"
           value={euro}
-          onChangeText={setEuro}
+          onChangeText={onEuroChange}
         />
-        <TouchableOpacity style={styles.button} onPress={convertirEnDZD}>
-          <Text style={styles.buttonText}>Convertir en DZD</Text>
-        </TouchableOpacity>
-        {dzd !== "" && <Text style={styles.result}>Résultat : {dzd} DA</Text>}
+        <Text style={styles.result}>Résultat : {dzd || "0"} DA</Text>
       </View>
 
       <View style={styles.card}>
@@ -57,15 +75,12 @@ export default function App() {
           keyboardType="numeric"
           placeholder="Montant en DA"
           value={dzd}
-          onChangeText={setDzd}
+          onChangeText={onDzdChange}
         />
-        <TouchableOpacity style={styles.button} onPress={convertirEnEuro}>
-          <Text style={styles.buttonText}>Convertir en €</Text>
-        </TouchableOpacity>
-        {euro !== "" && <Text style={styles.result}>Résultat : {euro} €</Text>}
+        <Text style={styles.result}>Résultat : {euro || "0"} €</Text>
       </View>
 
-      <Text style={styles.footer}>💡 Tu peux ajuster le taux selon le marché.</Text>
+      <Text style={styles.footer}>💡 Le taux est sauvegardé automatiquement.</Text>
     </ScrollView>
   );
 }
@@ -116,21 +131,10 @@ const styles = StyleSheet.create({
     padding: 10,
     marginBottom: 10,
   },
-  button: {
-    backgroundColor: "#238636",
-    padding: 12,
-    borderRadius: 10,
-    alignItems: "center",
-  },
-  buttonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "bold",
-  },
   result: {
     color: "#58a6ff",
     fontSize: 16,
-    marginTop: 10,
+    marginTop: 5,
   },
   footer: {
     color: "#8b949e",
